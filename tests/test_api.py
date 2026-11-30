@@ -51,7 +51,7 @@ class AsistenteFalso:
 
 @pytest.fixture
 def cliente(datos, monkeypatch):
-    monkeypatch.setattr(api, "asegurar_experimento", lambda: False)
+    monkeypatch.setattr(api, "preparar_experimento", lambda: None)
     api.app.dependency_overrides[api.obtener_datos] = lambda: datos
     api.app.dependency_overrides[api.obtener_asistente] = lambda: AsistenteFalso(datos)
     yield TestClient(api.app)
