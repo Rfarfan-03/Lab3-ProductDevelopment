@@ -5,15 +5,13 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from functools import lru_cache
 
-import httpx
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from app import config
 from app.asistente import Asistente
 from app.datos import Datos, obtener_datos
 from app.modelos import Pedido
-from app.observabilidad import asegurar_experimento, configurar_trazas
+from app.observabilidad import configurar_trazas, mlflow_disponible, preparar_experimento
 
 logger = logging.getLogger(__name__)
 
@@ -55,13 +53,6 @@ def obtener_asistente() -> Asistente:
     return Asistente(obtener_datos())
 
 
-def mlflow_disponible() -> bool:
-    try:
-        return httpx.get(f"{config.MLFLOW_TRACKING_URI}/health", timeout=2).status_code == 200
-    except httpx.HTTPError:
-        return False
-
-
 @app.post("/v1/pedidos/interpretar", response_model=Pedido)
 def interpretar(
     solicitud: SolicitudPedido,
@@ -71,7 +62,7 @@ def interpretar(
     if solicitud.cliente_id not in datos.clientes:
         raise HTTPException(status_code=404, detail=f"El cliente {solicitud.cliente_id} no existe")
     fecha_hora = datetime.strptime(solicitud.fecha_hora, "%Y-%m-%dT%H:%M")
-    asegurar_experimento()
+    preparar_experimento()
     try:
         return asistente.procesar(solicitud.cliente_id, fecha_hora, solicitud.mensajes)
     except Exception:

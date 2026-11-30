@@ -1,0 +1,10 @@
+lab3/
+.env
+.venv/
+.git/
+mlruns/
+mlartifacts/
+evidencia/
+**/__pycache__/
+.pytest_cache/
+*.pdf
