@@ -1,6 +1,7 @@
 """Servicio FastAPI según el contrato del Anexo."""
 
 import logging
+from contextlib import asynccontextmanager
 from datetime import datetime
 from functools import lru_cache
 
@@ -12,10 +13,19 @@ from app import config
 from app.asistente import Asistente
 from app.datos import Datos, obtener_datos
 from app.modelos import Pedido
+from app.observabilidad import asegurar_experimento, configurar_trazas
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="NovaDistribuidora · Toma de pedidos")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    configurar_trazas()
+    yield
+
+
+app = FastAPI(title="NovaDistribuidora · Toma de pedidos", lifespan=lifespan)
 
 
 class SolicitudPedido(BaseModel):
@@ -61,6 +71,7 @@ def interpretar(
     if solicitud.cliente_id not in datos.clientes:
         raise HTTPException(status_code=404, detail=f"El cliente {solicitud.cliente_id} no existe")
     fecha_hora = datetime.strptime(solicitud.fecha_hora, "%Y-%m-%dT%H:%M")
+    asegurar_experimento()
     try:
         return asistente.procesar(solicitud.cliente_id, fecha_hora, solicitud.mensajes)
     except Exception:

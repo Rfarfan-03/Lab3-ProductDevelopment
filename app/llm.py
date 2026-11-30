@@ -73,9 +73,16 @@ def crear_cadena(datos: Datos, modelo: str | None = None):
     prompt = ChatPromptTemplate.from_messages(
         [("system", INSTRUCCIONES), ("human", MENSAJES_CLIENTE)]
     ).partial(catalogo=tabla_catalogo(datos))
-    return prompt | llm.with_structured_output(Interpretacion, method="json_schema", strict=True)
+    return prompt | llm.with_structured_output(
+        Interpretacion, method="json_schema", strict=True, include_raw=True
+    )
 
 
-def interpretar_mensajes(cadena, mensajes: list[str]) -> Interpretacion:
+def interpretar_mensajes(cadena, mensajes: list[str]) -> tuple[Interpretacion, dict]:
+    """Devuelve la interpretación y el uso reportado por OpenRouter (tokens y costo)."""
     texto = "\n".join(f"[{i}] {m}" for i, m in enumerate(mensajes, start=1))
-    return cadena.invoke({"mensajes": texto})
+    resultado = cadena.invoke({"mensajes": texto})
+    if resultado["parsed"] is None:
+        raise ValueError(f"Salida estructurada inválida: {resultado['parsing_error']}")
+    uso = resultado["raw"].response_metadata.get("token_usage") or {}
+    return resultado["parsed"], uso
