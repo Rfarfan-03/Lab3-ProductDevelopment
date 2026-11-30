@@ -2,6 +2,9 @@
 
 Uso:
     python -m eval.evaluar --modelos anthropic/claude-haiku-5.5 openai/gpt-6-luna
+
+Con --hilos y --pausa se puede bajar el ritmo de solicitudes para respetar los límites de
+OpenRouter. Cada modelo evaluado reemplaza su fila en comparacion.csv; las demás se conservan.
 """
 
 import argparse
@@ -10,8 +13,6 @@ import os
 import time
 from datetime import datetime
 from pathlib import Path
-
-os.environ.setdefault("MLFLOW_GENAI_EVAL_MAX_WORKERS", "4")
 
 import mlflow  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -154,10 +155,11 @@ CALIFICACIONES = [
 
 # --- Ejecución -------------------------------------------------------------------------
 
-def evaluar_modelo(modelo: str, casos: list[dict]):
+def evaluar_modelo(modelo: str, casos: list[dict], pausa_s: float = 0.0):
     asistente = Asistente(obtener_datos(), modelo)
 
     def predecir(cliente_id: str, fecha_hora: str, mensajes: list[str]) -> dict:
+        time.sleep(pausa_s)  # fuera de la medición de latencia
         inicio = time.perf_counter()
         try:
             pedido, uso = asistente.interpretar(cliente_id, datetime.fromisoformat(fecha_hora), mensajes)
@@ -187,7 +189,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--modelos", nargs="+", default=[config.OPENROUTER_MODEL])
     parser.add_argument("--salida", default="evidencia")
+    parser.add_argument("--hilos", type=int, default=4, help="Solicitudes en paralelo")
+    parser.add_argument("--pausa", type=float, default=0.0, help="Segundos de espera antes de cada solicitud")
     args = parser.parse_args()
+    os.environ["MLFLOW_GENAI_EVAL_MAX_WORKERS"] = str(args.hilos)
 
     mlflow.set_tracking_uri(config.MLFLOW_TRACKING_URI)
     mlflow.set_experiment(EXPERIMENTO)
@@ -199,7 +204,7 @@ def main():
 
     filas = []
     for modelo in args.modelos:
-        resultado = evaluar_modelo(modelo, casos)
+        resultado = evaluar_modelo(modelo, casos, args.pausa)
         m = resultado.metrics
         filas.append(
             {
@@ -228,6 +233,10 @@ def main():
         detalle.to_csv(salida / f"detalle_{nombre}.csv", index=False)
 
     tabla = pd.DataFrame(filas)
+    anterior = salida / "comparacion.csv"
+    if anterior.exists():
+        previa = pd.read_csv(anterior)
+        tabla = pd.concat([previa[~previa["modelo"].isin(tabla["modelo"])], tabla], ignore_index=True)
     tabla.to_csv(salida / "comparacion.csv", index=False)
     (salida / "comparacion.md").write_text(tabla_markdown(tabla), encoding="utf-8")
     print(tabla.to_string(index=False))
