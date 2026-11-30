@@ -96,6 +96,9 @@ docker compose exec api python -m eval.evaluar \
   `evidencia/detalle_<modelo>.csv` con la calificación de cada caso.
 - En MLflow, cada modelo es una ejecución con sus métricas, y cada caso una traza con sus
   calificaciones.
+- Capturas de MLflow en `evidencia/capturas/`: trazas de la API (`trazas.png`,
+  `traza_detalle.png`), comparación de ejecuciones (`evaluacion_comparacion.png`) y calificación
+  por caso (`evaluacion_casos.png`).
 
 ## Estructura
 
