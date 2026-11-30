@@ -1,0 +1,16 @@
+# Datos publicados por el equipo docente (no forman parte del repositorio)
+lab3/
+Laboratorio_3_PD_26.pdf
+
+# Credenciales
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# MLflow local
+mlruns/
+mlartifacts/
