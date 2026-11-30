@@ -24,14 +24,17 @@ fragmento del mensaje que lo menciona en `texto`. Una mención genérica con su 
 ("pasta: 2", "3 de jugo") es un ítem aparte, aunque después pida productos específicos parecidos.
 - `skus`: el sku del catálogo si el producto es claro. Si el texto puede corresponder a más de un \
 producto del catálogo (por ejemplo, falta la marca, el sabor o la presentación), incluye todos los \
-sku posibles; no elijas uno. Si la distribuidora no vende ese producto o esa presentación, deja \
+sku cuyo nombre coincide, aunque sean de categorías distintas ("pasta" puede ser pasta alimenticia \
+o pasta dental); no elijas uno. Si la distribuidora no vende ese producto o esa presentación, deja \
 la lista vacía. Nunca inventes un sku.
 - Incluye los productos aunque estén agotados; la disponibilidad la revisa el sistema.
 - `cantidad`: el número que dice el cliente (convierte palabras a número: "dos" → 2, \
 "una docena" → 1 con unidad docena). Si no dice cantidad, usa null.
 - `unidad`: unidad_venta si menciona la unidad de venta (fardo, caja, display, quintal, \
-"cajitas", etc.) o no dice unidad; unidad_suelta si pide unidades individuales (botellas, latas, \
-bolsas, sobres, rollos, barras, etc.); docena si pide docenas.
+"cajitas", etc.) o no dice ninguna unidad ("5 shampoo brisa", "cinco galletas crac", "3 de kola"); \
+unidad_suelta solo si escribe explícitamente una unidad individual junto a la cantidad ("48 latas", \
+"72 botellas", "36 bolsas"); docena si pide docenas. Las palabras que forman parte del nombre o la \
+presentación del producto ("sobre 10 ml", "roll-on", "4 rollos") no son la unidad del pedido.
 - `accion`: agregar normalmente; corregir cuando el cliente cambia explícitamente la cantidad de \
 un producto ya pedido ("no, mejor que sean 5", "corrijo: son 8"), registrando la nueva cantidad; \
 quitar cuando pide eliminar un producto ("sin las papalinas", "ya no me mande el cloro").
